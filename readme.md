@@ -40,13 +40,54 @@ São dois arquivos por tipo de problema:
 O botão **Parâmetros Padrão** alterna entre os dois, então dá para comparar o meu
 ajuste com a biblioteca crua sem apagar nada.
 
+## A base de dados
+
+CSV sem cabeçalho
+
+Para classificação: os atributos numéricos nas primeiras colunas e a última coluna
+com a classe.
+
+```
+30,140,85,7,98,70,high_risk
+35,120,60,6.1,98,76,low_risk
+```
+
+Dataset Classificação (Classificação de risco de gravides): https://archive.ics.uci.edu/dataset/863/maternal+health+risk 
+
+Para regressão: as váriaveis categoricas em texto são convertidas em colunas binárias (isso aumenta a quantidade de atributos)
+e também descarta a primeira coluna pois no nosso dateset essa coluna se refere a um ID e não interfere no calculo. Caso não tenha necessidade 
+de remover a primeira coluna é necessário alterar isso na linha 45 do arquivo ml_reg_sk.py, na função ler_arquivo. O target é o ultima coluna da tabela.
+
+```
+GRRES14DEL01,37,4.3,27.16185,78.040165,27.20185,78.080165,'Snack ','motorcycle ',36
+CHENRES13DEL03,29,5.0,13.027018,80.254791,13.117018,80.344791,'Buffet ','scooter ',24
+```
+
+Dataset Regressão (Tempo de entrega de comida): https://www.openml.org/search?type=data&status=active&qualities.NumberOfClasses=lte_1&qualities.NumberOfInstances=between_1000_10000&sort=runs&id=46928
+
 ## Como rodar
 
 ```
-pip install -r requirements.txt
-python main.py
-```
+O código não roda nas versões mais recentes do Python devido a biblioteca PySide6.
+É necessário ter Python 3.11 ou 3.12 intalado (Recomendo usar a versão 3.12.2 onde todos os teste foram feitos)
 
+1. Crie uma venv na vesão 3.12
+
+py -3.12 -m venv .venv
+
+2. Ative a venv
+
+.venv\Scripts\activate.bat
+
+3. Baixe as bibliotecas
+
+pip install -r requirements.txt
+
+4. Rode o arquivo main
+
+python main.py
+
+```
 O `scikit-learn` está travado na 1.7.2 de propósito — o motivo está comentado no
 `requirements.txt`.
 
@@ -57,17 +98,6 @@ python ml_clas_sk.py
 python runner.py <base> [pct_teste]
 ```
 
-## A base de dados
-
-CSV sem cabeçalho: os atributos numéricos nas primeiras colunas e a última coluna
-com a classe (ou, na regressão, com o valor do alvo).
-
-```
-5.1,3.5,1.4,0.2,setosa
-4.9,3.0,1.4,0.2,setosa
-```
-
-A base que eu usei não está no repositório — aponte o programa para a sua.
 
 ## Os arquivos
 
@@ -79,26 +109,7 @@ A base que eu usei não está no repositório — aponte o programa para a sua.
 | `runner.py` | a ponte entre as duas; é a única parte que encosta nos arquivos de ML |
 | `style.qss` | o visual — mexer aqui não exige tocar no `main.py` |
 | `fontes/` | Source Serif 4 embutida (licença SIL OFL), carregada por código, para a interface sair igual em qualquer máquina |
+| `requirements.txt` | Bibliotecas necessárias para rodar o código 
+| `config_cl.txt` / `config_reg.txt` | Arquivos com parâmetros que podemos mudar manualmente.  
+| `config_cl_padrao.txt` / `config_reg_padrao.txt` | Arquivos com parâmetros padrão. 
 
-## Acrescentar um método
-
-Escrever o par de funções e registrar no dicionário `METODOS`, no fim do arquivo:
-
-```python
-def svm_treino(x_train, y_train):
-    modelo = SVC(**parametros_de("SVM"))
-    modelo.fit(x_train, y_train)
-    return modelo
-
-def svm_teste(x_teste, y_teste, modelo):
-    metricas("SVM", y_teste, modelo.predict(x_teste))
-
-METODOS = {
-    "MLP":           (mlp_treino, mlp_teste, True),    # True = dado normalizado
-    "Random Forest": (rf_treino,  rf_teste,  False),   # False = dado cru
-    "SVM":           (svm_treino, svm_teste, True),    # <- o novo
-}
-```
-
-Ele aparece sozinho no dropdown e entra no "Executar Todos". Não precisa mexer na
-interface — o `METODOS` é o único ponto de contato entre os dois lados.

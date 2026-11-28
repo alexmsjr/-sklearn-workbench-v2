@@ -19,6 +19,9 @@ import os
 from sklearn.model_selection import train_test_split
 from sklearn.neural_network import MLPRegressor
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.cross_decomposition import PLSRegression
+from sklearn.neural_network import MLPRegressor
+from sklearn.neighbors import KNeighborsRegressor
 from sklearn import metrics as me
 from sklearn.preprocessing import StandardScaler
 
@@ -27,8 +30,7 @@ def metricas(texto,y_teste,y_pred):
     mse = me.mean_squared_error(y_teste, y_pred)
     rmse = np.sqrt(mse)
     r2 = me.r2_score(y_teste, y_pred)
-    print("\n------------------------------------",texto)
-    print("------------------------------------")
+    print("\n------- ",texto) 
     print(f"MAE ...............: {mae:.4f}")
     print(f"MSE ...............: {mse:.4f}")
     print(f"RMSE ..............: {rmse:.4f}")
@@ -40,8 +42,15 @@ def metricas(texto,y_teste,y_pred):
 # ==============================================================
 def ler_arquivo(arquivo):
     df = pd.read_csv(arquivo, header=None, quotechar="'", skipinitialspace=True)
-    atributos = df.iloc[:, :-1]
-    atributos = pd.get_dummies(atributos, drop_first=True)
+    atributos = df.iloc[:, 1:-1] #  NO DATASET USUADO A PRIMEIRA COLUNA É UM ID, POR ESSE MOTIVO É DESCATADA
+    atributos = pd.get_dummies(atributos, drop_first=True) # TRANSFORMA STRINGS EM VALORES NUMERICOS
+
+    ## TESTE PARA VER A CONVERSÃO BINARIA ##
+    #print("\n--- COLUNAS GERADAS APÓS A CONVERSÃO BINÁRIA ---")
+    #for i, col in enumerate(atributos.columns):
+    #    print(f"Posição {i:2d} -> Coluna: {col}")
+    #print("--------------------------------------------------\n")
+    
     atributos = atributos.astype(float).values
     target = df.iloc[:, -1].astype(float).values
     return atributos, target
@@ -127,6 +136,7 @@ def mlp_treino(x_train, y_train):
 def mlp_teste(x_teste, y_teste, mlp_model):
     y_pred = mlp_model.predict(x_teste)
     metricas("MLP",y_teste,y_pred)
+    print("PARAMETROS USADOS: ", mlp_model.get_params())
     
 def random_forest_treino(x_train, y_train):
     rf_model = RandomForestRegressor(**parametros_de("Random Forest"))
@@ -136,6 +146,42 @@ def random_forest_treino(x_train, y_train):
 def random_forest_teste(x_teste, y_teste, rf_model):
     y_pred = rf_model.predict(x_teste)
     metricas("RANDOM FOREST",y_teste,y_pred)
+    print("PARAMETROS USADOS: ", rf_model.get_params())
+
+#PLS REGRESSION
+def pls_regression_treino(x_train, y_train):
+    pls_model = PLSRegression(**parametros_de("PLS Regression"))
+    pls_model.fit(x_train, y_train)
+    return pls_model
+
+def pls_regression_teste(x_teste, y_teste, pls_model):
+    y_pred = pls_model.predict(x_teste)
+    metricas("PLS REGRESSION",    y_teste,y_pred)
+    print("PARAMETROS USADOS: ", pls_model.get_params())
+
+#MLPRegressor
+def mlp_regressor_treino(x_train, y_train):
+    mlp_model = MLPRegressor(**parametros_de("MLP Regressor"))
+    mlp_model.fit(x_train, y_train)
+    return mlp_model
+
+def mlp_regressor_teste(x_teste, y_teste, mlp_model):
+    y_pred = mlp_model.predict(x_teste)
+    metricas("MLP REGRESSOR",    y_teste,y_pred)
+    print("PARAMETROS USADOS: ", mlp_model.get_params())
+
+#KNeighborsRegressor
+def kn_regressor_treino(x_train, y_train):
+    kn_model = KNeighborsRegressor(**parametros_de("KNeighbors Regressor"))
+    kn_model.fit(x_train, y_train)
+    return kn_model
+
+def kn_regressor_teste(x_teste, y_teste, kn_model):
+    y_pred = kn_model.predict(x_teste)
+    metricas("KNEIGHBORS REGRESSOR", y_teste,y_pred)
+    print("PARAMETROS USADOS: ", kn_model.get_params())
+
+
 
 
 # ==============================================================
@@ -152,6 +198,9 @@ def random_forest_teste(x_teste, y_teste, rf_model):
 METODOS = {
     "MLP":           (mlp_treino, mlp_teste, True),
     "Random Forest": (random_forest_treino, random_forest_teste, False),
+    "PLS Regression": (pls_regression_treino, pls_regression_teste, True),
+    "MLP Regressor": (mlp_regressor_treino, mlp_regressor_teste, True),
+    "KNeighbors Regressor": (kn_regressor_treino, kn_regressor_teste, True),
 }
 # ==============================================================
 #                       MÓDULO PRINCIPAL
